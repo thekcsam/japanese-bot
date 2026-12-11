@@ -47,8 +47,7 @@ async def send_question(bot: Bot, chat_id: int, q) -> None:
         f"💬 {escape(q['question_ja'])}\n"
         f"💡 试着用：<b>{escape(q['target'])}</b>\n"
         f"<tg-spoiler>{escape(q['question_zh'])}</tg-spoiler>",
-        waiting=True,
-    )
+    )  # not waiting: the chat is open-ended, walking away is how it usually ends, not "away"
 
 
 async def start(bot: Bot, chat_id: int, sid: int) -> None:
@@ -120,7 +119,7 @@ async def handle_reply(bot: Bot, chat_id: int, text: str, voice: bool = False) -
         fb = await llm.chat_turn(s["level"], s["topic_ja"], focus, history, unused, text, voice)
     except llm.LLMError:
         log.exception("chat grading failed")
-        await session.send(bot, chat_id, "⚠️ 批改失败，请再发一次你的回答。", waiting=True)
+        await session.send(bot, chat_id, "⚠️ 批改失败，请再发一次你的回答。")
         return
 
     nxt = fb.pop("next")
