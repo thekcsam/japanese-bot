@@ -55,7 +55,6 @@ async def start(bot: Bot, chat_id: int, sid: int) -> None:
     s = db.get_session(sid)
     if not s["focus_json"]:
         return  # lessons from before focus words existed
-    db.set_chat_status(sid, "active")
     await session.send(
         bot, chat_id,
         "🗣 <b>会话练习</b>\n用日语回答问题，尽量用上今天的单词和句型。\n随时发送 /stop 结束。",
@@ -66,10 +65,10 @@ async def start(bot: Bot, chat_id: int, sid: int) -> None:
         q = await llm.chat_turn(s["level"], s["topic_ja"], focus, [], llm.focus_items(focus), None)
     except llm.LLMError:
         log.exception("chat question failed")
-        db.set_chat_status(sid, "done")
         await session.send(bot, chat_id, "⚠️ 生成问题失败，今天的会话练习先跳过。")
         return
     db.add_chat_turn(sid, q)
+    db.set_chat_status(sid, "active")  # only once it has an open turn
     await send_question(bot, chat_id, q)
 
 
@@ -125,8 +124,8 @@ async def handle_reply(bot: Bot, chat_id: int, text: str, voice: bool = False) -
 
     nxt = fb.pop("next")
     db.save_chat_answer(turn["id"], text, fb["score"], fb)
+    db.add_chat_turn(s["id"], nxt)  # before sending: a failed send must not leave the chat with no open turn
     await session.send(bot, chat_id, format_feedback(fb))
-    db.add_chat_turn(s["id"], nxt)
     await send_question(bot, chat_id, nxt)
 
 
