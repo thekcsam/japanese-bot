@@ -1,8 +1,10 @@
 """Offline test setup: a temp SQLite DB and a fake Telegram bot. No Claude, no network."""
 
+import asyncio
+
 import pytest
 
-from bot import db
+from bot import db, session
 
 
 class FakeBot:
@@ -23,6 +25,8 @@ class FakeBot:
 @pytest.fixture(autouse=True)
 def tmp_db(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "bot.db")
+    monkeypatch.setattr(session, "lock", asyncio.Lock())  # each asyncio.run has its own loop
+    monkeypatch.setenv("IDLE_TIMEOUT_MIN", "120")  # bot.main's load_dotenv may have loaded the real .env
     db.init()
 
 
@@ -43,7 +47,6 @@ LESSON = {
 @pytest.fixture
 def completed_lesson():
     """Today's lesson, all 10 sentences answered, status completed. Returns the session id."""
-    from bot import session
     sid = db.create_session(session.today(), LESSON, "N3")
     for _ in range(10):
         db.save_answer(db.current_item(sid)["id"], "答", 80, {"errors": []})
