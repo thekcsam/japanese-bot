@@ -148,10 +148,10 @@ async def job_daily(context: ContextTypes.DEFAULT_TYPE) -> None:
     if db.learner()["paused"]:
         log.info("daily lesson skipped: paused")
         return
-    if db.session_for_date(session.today()):
-        log.info("daily lesson skipped: already have one today")
-        return
-    async with session.lock:
+    async with session.lock:  # check inside: a /today still generating holds the lock
+        if db.session_for_date(session.today()):
+            log.info("daily lesson skipped: already have one today")
+            return
         await session.start_lesson(context.bot, allowed_id())
 
 
