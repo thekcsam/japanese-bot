@@ -25,7 +25,7 @@ Phase 2b (pronunciation feedback) planned.
 | Adaptive level | Small steps: N4, N4+, N3-, N3, N3+, N2-, N2, N2+, N1-, N1. Lesson average ≥85 → one step up, <60 → one step down, otherwise unchanged. Takes effect from the next lesson. |
 | Weak-point targeting | Top 5 error types from the last 7 days are fed into the next lesson's prompt. |
 | No repeated topics | Last 30 topics are passed to the generator to avoid. |
-| Away → pause | If you don't answer within `IDLE_TIMEOUT_MIN`, the bot silently pauses: no messages, no daily lessons. |
+| Away → pause | If you don't answer a translation sentence within `IDLE_TIMEOUT_MIN`, the bot silently pauses: no messages, no daily lessons. |
 | `revive` | Send `revive` (or `/revive`) to unpause. Resumes today's unfinished lesson at the same sentence, otherwise starts today's lesson. While paused, other messages get one reminder only. |
 | Summary | At the end: average, level change, weak points, the 3 words and 3 patterns with examples. |
 | Conversation practice | Starts right after the translation summary. Each question is in Japanese, with a 💡 hint (the word/pattern to use) and the Chinese translation behind a spoiler. Questions target unused focus items first, then review the hardest ones. Open-ended until `/stop` (or `stop` / `停止` / `结束`). |
@@ -126,6 +126,7 @@ Telegram ⇄ python-telegram-bot (long polling, on this Mac)
 | 2026-11-19 | Questions are text; replies text or voice | Learner's choice. Listening practice (TTS) can come later. |
 | 2026-11-19 | Voice transcription with local mlx-whisper (large-v3-turbo) | Free, offline, no account, ~1–2 s per reply on M4. Fine for words/grammar; it smooths over pronunciation, so pronunciation feedback still needs Azure (Phase 2b). |
 | 2026-11-19 | Python ≥3.12 via `uv` | System Python is 3.9; uv manages the interpreter and lockfile. |
+| 2026-12-11 | Unanswered conversation questions don't pause the bot | The chat is open-ended, so walking away is how it normally ends; pausing then skipped the next day's lesson. |
 
 ## Roadmap
 

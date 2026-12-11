@@ -115,10 +115,10 @@ async def on_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             text = await voice.transcribe(update.message.voice)
         except Exception:
             log.exception("transcription failed")
-            await session.send(context.bot, chat_id, "⚠️ 语音识别失败，请再录一次或用文字回答。", waiting=True)
+            await session.send(context.bot, chat_id, "⚠️ 语音识别失败，请再录一次或用文字回答。")
             return
         if not text:
-            await session.send(context.bot, chat_id, "🎤 没听清，请再录一次。", waiting=True)
+            await session.send(context.bot, chat_id, "🎤 没听清，请再录一次。")
             return
         await session.send(context.bot, chat_id, f"🎤 我听到：{escape(text)}")
         await chat.handle_reply(context.bot, chat_id, text, voice=True)
