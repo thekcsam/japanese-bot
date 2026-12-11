@@ -80,6 +80,7 @@ Phase 2b (pronunciation feedback) planned.
 
 ### Testing
 
+- `uv run pytest` — offline tests of the lesson and conversation flow (temp DB, fake bot, no Claude).
 - `uv run python -m scripts.smoke_test` — calls Claude for real: generates a lesson
   (checks 10 items, 3 words, 3 patterns) and grades a deliberate 手紙 false-friend mistake.
 
