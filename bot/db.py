@@ -24,7 +24,6 @@ CREATE TABLE IF NOT EXISTS sessions (
     topic_zh TEXT NOT NULL,
     intro_ja TEXT,
     level TEXT NOT NULL,
-    key_expressions_json TEXT,  -- old lessons only; replaced by focus_json
     focus_json TEXT,  -- {"words": [...], "patterns": [...]}
     avg_score REAL,
     status TEXT NOT NULL DEFAULT 'active',  -- active | completed | abandoned
@@ -37,7 +36,6 @@ CREATE TABLE IF NOT EXISTS items (
     ja TEXT NOT NULL,
     reading TEXT,
     reference_zh TEXT NOT NULL,
-    difficulty INTEGER,
     target_point TEXT,
     answer TEXT,
     skipped INTEGER NOT NULL DEFAULT 0,

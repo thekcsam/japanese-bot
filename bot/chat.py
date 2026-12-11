@@ -52,8 +52,6 @@ async def send_question(bot: Bot, chat_id: int, q) -> None:
 
 async def start(bot: Bot, chat_id: int, sid: int) -> None:
     s = db.get_session(sid)
-    if not s["focus_json"]:
-        return  # lessons from before focus words existed
     await session.send(
         bot, chat_id,
         "🗣 <b>会话练习</b>\n用日语回答问题，尽量用上今天的单词和句型。\n随时发送 /stop 结束。",
@@ -78,7 +76,7 @@ async def start_or_resume(bot: Bot, chat_id: int) -> None:
         await resume(bot, chat_id, c)
         return
     s = db.session_for_date(session.today())
-    if s is None or s["status"] != "completed" or not s["focus_json"]:
+    if s is None or s["status"] != "completed":
         await session.send(bot, chat_id, "今天还没有完成的课程。先发送 /today 完成翻译练习。")
         return
     await start(bot, chat_id, s["id"])
