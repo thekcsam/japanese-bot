@@ -184,12 +184,11 @@ async def finish(bot: Bot, chat_id: int, sid: int) -> None:
         lines.append("\n📌 最近的弱点：")
         labels = ERROR_LABELS | chat.CHAT_ERROR_LABELS
         lines += [f"• {labels.get(w['type'], w['type'])} ×{w['count']}" for w in weak]
-    if s["focus_json"]:
-        focus = json.loads(s["focus_json"])
-        lines.append("\n📝 今日单词：")
-        lines += [f"• {escape(w['ja'])}（{escape(w['reading'])}）— {escape(w['zh'])}" for w in focus["words"]]
-        lines.append("\n🧩 今日句型：")
-        lines += [f"• <b>{escape(p['pattern'])}</b> — {escape(p['zh'])}\n  例：{escape(p['example'])}"
-                  for p in focus["patterns"]]
+    focus = json.loads(s["focus_json"])
+    lines.append("\n📝 今日单词：")
+    lines += [f"• {escape(w['ja'])}（{escape(w['reading'])}）— {escape(w['zh'])}" for w in focus["words"]]
+    lines.append("\n🧩 今日句型：")
+    lines += [f"• <b>{escape(p['pattern'])}</b> — {escape(p['zh'])}\n  例：{escape(p['example'])}"
+              for p in focus["patterns"]]
     await send(bot, chat_id, "\n".join(lines))
     await chat.start(bot, chat_id, sid)
