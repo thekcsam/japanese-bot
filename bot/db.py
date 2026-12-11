@@ -233,9 +233,10 @@ def chat_turns(sid: int) -> list[sqlite3.Row]:
 
 
 def current_chat_turn(sid: int) -> sqlite3.Row | None:
+    """The question the bot asked last. Older unanswered ones were left open by /stop."""
     with connect() as c:
         return c.execute(
-            "SELECT * FROM chat_turns WHERE session_id = ? AND answer IS NULL ORDER BY idx LIMIT 1", (sid,)
+            "SELECT * FROM chat_turns WHERE session_id = ? AND answer IS NULL ORDER BY idx DESC LIMIT 1", (sid,)
         ).fetchone()
 
 
