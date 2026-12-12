@@ -41,3 +41,16 @@ def test_level_changes_at_most_once_a_day(bot, fake_llm, monkeypatch):
         finish_lesson(bot, 40, monkeypatch)
         db.set_chat_status(db.active_chat()["id"], "done")
     assert db.learner()["level"] == "N2-"  # starts at N2; four bad lessons today, one step down
+
+
+def test_old_lessons_at_a_level_do_not_count_after_moving_away(bot, fake_llm, monkeypatch):
+    def next_day_lesson(score):
+        db.update_learner(level_changed_on=None)  # a new day: one change allowed again
+        finish_lesson(bot, score, monkeypatch)
+        db.set_chat_status(db.active_chat()["id"], "done")
+
+    for score in (95, 95, 60, 60):  # N2 → N2+, then back to N2
+        next_day_lesson(score)
+    assert db.learner()["level"] == "N2"
+    next_day_lesson(92)  # one good lesson back at N2 is not two in a row
+    assert db.learner()["level"] == "N2"
