@@ -55,21 +55,26 @@ async def start_lesson(bot: Bot, chat_id: int) -> None:
         db.set_chat_status(old_chat["id"], "done")
 
     level = db.learner()["level"]
+    reviews = db.due_reviews(today())
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
     await send(bot, chat_id, "📚 正在准备今天的主题，请稍等…")
     try:
-        lesson = await llm.generate_lesson(level, db.weak_points(), db.recent_topics(), db.recent_focus())
+        lesson = await llm.generate_lesson(level, db.weak_points(), db.recent_topics(), db.recent_focus(),
+                                           reviews)
     except llm.LLMError:
         log.exception("lesson generation failed")
         await send(bot, chat_id, "⚠️ 生成课程失败，请稍后发送 /today 重试。")
         return
 
     sid = db.create_session(today(), lesson, level)
+    n_review = sum(1 for it in lesson["items"] if it.get("review_item"))
+    review_note = f"其中 {n_review} 句（🔁）复习以前学过的单词和句型。\n" if n_review else ""
     await send(
         bot, chat_id,
         f"🗾 <b>今日场景：{escape(lesson['topic_ja'])}</b>（{escape(lesson['topic_zh'])}）· 等级 {level}\n\n"
         f"{escape(lesson['intro_ja'])}\n\n"
         f"请把下面 10 句日语翻译成中文。今天重点练习 3 个单词和 3 个句型，课程结束时会总结。\n"
+        f"{review_note}"
         f"不会的可以发 /skip 查看答案。",
     )
     await send_current(bot, chat_id, sid)
@@ -95,9 +100,10 @@ async def send_current(bot: Bot, chat_id: int, sid: int) -> None:
         await finish(bot, chat_id, sid)
         return
     total = db.item_count(sid)
+    review = " · 🔁 复习" if item["review_item"] else ""
     await send(
         bot, chat_id,
-        f"<b>{item['idx'] + 1}/{total}</b>\n\n{escape(item['ja'])}",
+        f"<b>{item['idx'] + 1}/{total}</b>{review}\n\n{escape(item['ja'])}",
         waiting=True,
     )
 
@@ -136,6 +142,8 @@ async def handle_answer(bot: Bot, chat_id: int, text: str) -> None:
         return
 
     db.save_answer(item["id"], text, fb["score"], fb)
+    if item["review_item"]:
+        db.grade_review(item["review_item"], fb["score"], today())
     await send(bot, chat_id, format_feedback(item, fb))
     await send_current(bot, chat_id, s["id"])
 
@@ -147,6 +155,8 @@ async def skip(bot: Bot, chat_id: int) -> None:
         await send(bot, chat_id, "现在没有进行中的练习。发送 /today 开始。")
         return
     db.skip_item(item["id"])
+    if item["review_item"]:
+        db.grade_review(item["review_item"], 0, today())
     await send(
         bot, chat_id,
         f"⏭ 已跳过（计 0 分）\n📖 读音：{escape(item['reading'] or '')}\n"
@@ -173,6 +183,7 @@ def adjust_level(level: str, averages: list[float]) -> str:
 
 async def finish(bot: Bot, chat_id: int, sid: int) -> None:
     avg = db.close_session(sid, "completed")
+    db.queue_reviews(sid)
     s = db.get_session(sid)
     learner = db.learner()
     old_level = new_level = learner["level"]

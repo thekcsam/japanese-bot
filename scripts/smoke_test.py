@@ -7,12 +7,14 @@ from bot import llm
 
 
 async def main() -> None:
-    lesson = await llm.generate_lesson("N3", [], ["コンビニで / 在便利店"], [])
+    reviews = [{"item": "予約", "data": {"ja": "予約", "reading": "よやく", "zh": "预约"}}]
+    lesson = await llm.generate_lesson("N3", [], ["コンビニで / 在便利店"], [], reviews)
     print("topic:", lesson["topic_ja"], "/", lesson["topic_zh"])
     print("words:", [w["ja"] for w in lesson["focus_words"]])
     print("patterns:", [p["pattern"] for p in lesson["focus_patterns"]])
     assert len(lesson["items"]) == 10
     assert len(lesson["focus_words"]) == 3 and len(lesson["focus_patterns"]) == 3
+    assert [it["review_item"] for it in lesson["items"]].count("予約") == 1, "expected one review sentence"
     for it in lesson["items"]:
         print(f"  [{it['target_point']}] {it['ja']}  →  {it['reference_zh']}")
 

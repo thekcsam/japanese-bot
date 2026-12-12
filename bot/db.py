@@ -57,7 +57,18 @@ CREATE TABLE IF NOT EXISTS chat_turns (
     answered_at TEXT,
     retry_json TEXT  -- first try that had mistakes: {"answer", "feedback"}; shown on /skip
 );
+CREATE TABLE IF NOT EXISTS review_items (
+    item TEXT PRIMARY KEY,  -- the focus word (ja) or pattern, as in focus_items()
+    data_json TEXT NOT NULL,  -- the word or pattern dict from the lesson
+    stage INTEGER NOT NULL DEFAULT 0,  -- index into REVIEW_GAPS_DAYS; len() = graduated
+    due TEXT  -- local date it is next due; NULL once graduated
+);
 """
+
+# Days until the next review after each successful one: 1st review the day after the lesson,
+# then 3, 7 and 21 days later. A failed review starts again at 1 day.
+REVIEW_GAPS_DAYS = [1, 3, 7, 21]
+REVIEW_PASS = 75
 
 # Small steps: "-" = easier end of a JLPT level, "+" = that level plus a little of the next.
 LEVELS = ["N4", "N4+", "N3-", "N3", "N3+", "N2-", "N2", "N2+", "N1-", "N1"]
@@ -80,6 +91,7 @@ ADDED_COLUMNS = [
     ("sessions", "chat_status"),
     ("learner", "level_changed_on"),
     ("chat_turns", "retry_json"),
+    ("items", "review_item"),
 ]
 
 
@@ -90,6 +102,23 @@ def init() -> None:
             if col not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
                 c.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
         c.execute("INSERT OR IGNORE INTO learner (id) VALUES (1)")
+        for r in c.execute("SELECT id FROM sessions WHERE status = 'completed' AND focus_json IS NOT NULL").fetchall():
+            _queue_reviews(c, r["id"])  # lessons from before the review queue; no-op once queued
+
+
+def _date_plus(date: str, days: int) -> str:
+    return (datetime.fromisoformat(date) + timedelta(days=days)).date().isoformat()
+
+
+def _queue_reviews(c: sqlite3.Connection, sid: int) -> None:
+    s = c.execute("SELECT date, focus_json FROM sessions WHERE id = ?", (sid,)).fetchone()
+    focus = json.loads(s["focus_json"])
+    entries = [(w["ja"], w) for w in focus["words"]] + [(p["pattern"], p) for p in focus["patterns"]]
+    c.executemany(
+        "INSERT OR IGNORE INTO review_items (item, data_json, due) VALUES (?, ?, ?)",
+        [(item, json.dumps(d, ensure_ascii=False), _date_plus(s["date"], REVIEW_GAPS_DAYS[0]))
+         for item, d in entries],
+    )
 
 
 # --- learner state -------------------------------------------------------
@@ -123,9 +152,10 @@ def create_session(date: str, lesson: dict, level: str) -> int:
         sid = cur.lastrowid
         for i, it in enumerate(lesson["items"]):
             c.execute(
-                "INSERT INTO items (session_id, idx, ja, reading, reference_zh, target_point)"
-                " VALUES (?, ?, ?, ?, ?, ?)",
-                (sid, i, it["ja"], it.get("reading"), it["reference_zh"], it.get("target_point")),
+                "INSERT INTO items (session_id, idx, ja, reading, reference_zh, target_point, review_item)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (sid, i, it["ja"], it.get("reading"), it["reference_zh"], it.get("target_point"),
+                 it.get("review_item") or None),
             )
         return sid
 
@@ -188,6 +218,34 @@ def recent_focus(n: int = 14) -> list[str]:
         f = json.loads(r["focus_json"])
         out += [w["ja"] for w in f["words"]] + [p["pattern"] for p in f["patterns"]]
     return out
+
+
+# --- review queue --------------------------------------------------------
+
+def queue_reviews(sid: int) -> None:
+    """Add a finished lesson's focus items to the review queue (items already queued stay as they are)."""
+    with connect() as c:
+        _queue_reviews(c, sid)
+
+
+def due_reviews(today: str, n: int = 3) -> list[dict]:
+    """Up to `n` items due by `today`, most overdue first, as {"item", "data"}."""
+    with connect() as c:
+        rows = c.execute(
+            "SELECT item, data_json FROM review_items WHERE due <= ? ORDER BY due, item LIMIT ?", (today, n)
+        ).fetchall()
+    return [{"item": r["item"], "data": json.loads(r["data_json"])} for r in rows]
+
+
+def grade_review(item: str, score: int, today: str) -> None:
+    """Pass → next gap (or graduate after the last); fail → due again tomorrow."""
+    with connect() as c:
+        r = c.execute("SELECT stage FROM review_items WHERE item = ?", (item,)).fetchone()
+        if r is None:
+            return
+        stage = r["stage"] + 1 if score >= REVIEW_PASS else 0
+        due = None if stage >= len(REVIEW_GAPS_DAYS) else _date_plus(today, REVIEW_GAPS_DAYS[stage])
+        c.execute("UPDATE review_items SET stage = ?, due = ? WHERE item = ?", (stage, due, item))
 
 
 # --- items ---------------------------------------------------------------
