@@ -64,6 +64,6 @@ def fake_llm(monkeypatch):
         if answer is None:
             return q
         return {"score": 70, "comment": "ok", "natural_ja": answer, "errors": [],
-                "used_focus": ["予約"], "next": q}
+                "used_focus": ["予約"], "retry_hint": "", "next": q}
 
     monkeypatch.setattr(llm, "chat_turn", chat_turn)

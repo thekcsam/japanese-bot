@@ -54,7 +54,8 @@ CREATE TABLE IF NOT EXISTS chat_turns (
     answer TEXT,
     score INTEGER,
     feedback_json TEXT,
-    answered_at TEXT
+    answered_at TEXT,
+    retry_json TEXT  -- first try that had mistakes: {"answer", "feedback"}; shown on /skip
 );
 """
 
@@ -73,15 +74,21 @@ def connect() -> sqlite3.Connection:
     return conn
 
 
+# Columns added after a table was first created: (table, column), all TEXT.
+ADDED_COLUMNS = [
+    ("sessions", "focus_json"),
+    ("sessions", "chat_status"),
+    ("learner", "level_changed_on"),
+    ("chat_turns", "retry_json"),
+]
+
+
 def init() -> None:
     with connect() as c:
         c.executescript(SCHEMA)
-        cols = {r["name"] for r in c.execute("PRAGMA table_info(sessions)")}
-        for col in ("focus_json", "chat_status"):
-            if col not in cols:
-                c.execute(f"ALTER TABLE sessions ADD COLUMN {col} TEXT")
-        if "level_changed_on" not in {r["name"] for r in c.execute("PRAGMA table_info(learner)")}:
-            c.execute("ALTER TABLE learner ADD COLUMN level_changed_on TEXT")
+        for table, col in ADDED_COLUMNS:
+            if col not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
         c.execute("INSERT OR IGNORE INTO learner (id) VALUES (1)")
 
 
@@ -249,6 +256,14 @@ def current_chat_turn(sid: int) -> sqlite3.Row | None:
         return c.execute(
             "SELECT * FROM chat_turns WHERE session_id = ? AND answer IS NULL ORDER BY idx DESC LIMIT 1", (sid,)
         ).fetchone()
+
+
+def save_chat_retry(turn_id: int, answer: str, feedback: dict) -> None:
+    with connect() as c:
+        c.execute(
+            "UPDATE chat_turns SET retry_json = ? WHERE id = ?",
+            (json.dumps({"answer": answer, "feedback": feedback}, ensure_ascii=False), turn_id),
+        )
 
 
 def save_chat_answer(turn_id: int, answer: str, score: int, feedback: dict) -> None:

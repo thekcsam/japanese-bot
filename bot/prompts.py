@@ -182,9 +182,15 @@ def chat_turn_schema(focus_items: list[str]) -> dict:
                 "items": {"type": "string", "enum": focus_items},
                 "description": "focus words/patterns the learner used correctly in this reply",
             },
+            "retry_hint": {
+                "type": "string",
+                "description": "if there are mistakes: one short line in Chinese saying where to look "
+                               "(which particle, verb form or word) WITHOUT giving the correct form; "
+                               "empty string if no mistakes",
+            },
             "next": _question_schema(focus_items),
         },
-        "required": ["score", "comment", "natural_ja", "errors", "used_focus", "next"],
+        "required": ["score", "comment", "natural_ja", "errors", "used_focus", "retry_hint", "next"],
     }
 
 
@@ -207,7 +213,8 @@ Learner's latest reply: {answer}
 Grading (the learner's Japanese, not the content): 90-100 correct and natural;
 70-89 understandable with small mistakes; 40-69 several mistakes; 0-39 hard to
 understand or not in Japanese.{VOICE_NOTE if voice else ""} List each mistake in `errors`. `natural_ja` keeps the
-learner's meaning. `used_focus` only lists items used correctly.
+learner's meaning. `used_focus` only lists items used correctly. `retry_hint` lets the
+learner fix the mistake themselves first, so never reveal the answer in it.
 """
     return f"""{LEARNER_PROFILE.format(level=level)}
 The learner just finished translating sentences about: {topic}
