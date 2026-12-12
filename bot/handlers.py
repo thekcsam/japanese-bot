@@ -19,7 +19,7 @@ HELP = (
     "🇯🇵 日语翻译练习\n\n"
     "每天我会选一个日常场景，发 10 句日语给你翻译成中文，然后用日语聊这个话题。\n\n"
     "/today — 开始或继续今天的课程\n"
-    "/skip — 跳过当前句子并查看答案\n"
+    "/skip — 跳过当前句子并查看答案（会话里：收到 🔁 提示后查看答案）\n"
     "/chat — 开始或继续今天的会话练习（可以用文字或语音回答）\n"
     "/stop — 结束会话练习\n"
     "/stats — 学习统计\n"
@@ -65,7 +65,10 @@ async def cmd_skip(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if await _paused_gate(update):
         return
     async with session.lock:
-        await session.skip(context.bot, update.effective_chat.id)
+        if db.active_chat():
+            await chat.reveal(context.bot, update.effective_chat.id)
+        else:
+            await session.skip(context.bot, update.effective_chat.id)
 
 
 async def cmd_stats(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
