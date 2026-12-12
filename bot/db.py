@@ -150,12 +150,16 @@ def create_session(date: str, lesson: dict, level: str) -> int:
                         ensure_ascii=False)),
         )
         sid = cur.lastrowid
+        seen = set()  # grade each review item once even if the model tags two sentences with it
         for i, it in enumerate(lesson["items"]):
+            review = it.get("review_item") or None
+            if review in seen:
+                review = None
+            seen.add(review)
             c.execute(
                 "INSERT INTO items (session_id, idx, ja, reading, reference_zh, target_point, review_item)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (sid, i, it["ja"], it.get("reading"), it["reference_zh"], it.get("target_point"),
-                 it.get("review_item") or None),
+                (sid, i, it["ja"], it.get("reading"), it["reference_zh"], it.get("target_point"), review),
             )
         return sid
 
