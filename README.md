@@ -51,7 +51,7 @@ This README has three parts, one for each job:
 
 | Rule | Detail |
 |---|---|
-| Level | 10 small steps: N4, N4+, N3-, N3, N3+, N2-, N2, N2+, N1-, N1. Starts at N2. Lesson average ≥85 → one step up, <60 → one step down. Applies from the next lesson. |
+| Level | 10 small steps: N4, N4+, N3-, N3, N3+, N2-, N2, N2+, N1-, N1. Starts at N2. Target: lesson averages of 75–90 (you get most of it right). Two lessons in a row at your level ≥90 → one step up; two in a row <75 → one step down. At most one change per day; applies from the next lesson. |
 | What counts | Only translation scores move your level. Skipped sentences count as 0. Conversation scores don't move it. |
 | Weak points | The top 5 error types from the last 7 days (translation and conversation) go into the next lesson's prompt. |
 | No repeats | The last 30 topics, and the words and patterns from the last 14 lessons, are not picked again. |
@@ -233,6 +233,7 @@ Branch from `main`, run `uv run pytest`, open a PR, merge, then restart the bot.
 | 2026-11-19 | Python ≥3.12 via `uv` | System Python is 3.9; uv manages the interpreter and lockfile. |
 | 2026-12-11 | Unanswered conversation questions don't pause the bot | The chat is open-ended, so walking away is how it normally ends; pausing then skipped the next day's lesson. |
 | 2026-12-11 | Offline pytest suite with a fake bot and fake Claude | The flow bugs fixed that day (stuck chat, stale question, daily-job race) had no test that could catch them. |
+| 2026-12-12 | Level band 75–90, two lessons in a row, at most one change a day | The old rule (≥85 up, <60 down, every lesson) dropped N2 → N4+ in four lessons on two days. Learning is fastest at ~85% success ([research](docs/learning-research.md)). |
 
 ## Roadmap
 

@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS learner (
     paused INTEGER NOT NULL DEFAULT 0,
     paused_reminded INTEGER NOT NULL DEFAULT 0,
     waiting_for_answer INTEGER NOT NULL DEFAULT 0,
-    last_bot_msg_at TEXT
+    last_bot_msg_at TEXT,
+    level_changed_on TEXT  -- local date of the last level change (at most one per day)
 );
 CREATE TABLE IF NOT EXISTS sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -79,6 +80,8 @@ def init() -> None:
         for col in ("focus_json", "chat_status"):
             if col not in cols:
                 c.execute(f"ALTER TABLE sessions ADD COLUMN {col} TEXT")
+        if "level_changed_on" not in {r["name"] for r in c.execute("PRAGMA table_info(learner)")}:
+            c.execute("ALTER TABLE learner ADD COLUMN level_changed_on TEXT")
         c.execute("INSERT OR IGNORE INTO learner (id) VALUES (1)")
 
 
@@ -147,6 +150,16 @@ def close_session(sid: int, status: str) -> float | None:
         ).fetchone()[0]
         c.execute("UPDATE sessions SET status = ?, avg_score = ? WHERE id = ?", (status, avg, sid))
         return avg
+
+
+def recent_averages(level: str, n: int = 2) -> list[float]:
+    """Averages of the last `n` completed lessons at `level`, newest first."""
+    with connect() as c:
+        rows = c.execute(
+            "SELECT avg_score FROM sessions WHERE status = 'completed' AND level = ? AND avg_score IS NOT NULL"
+            " ORDER BY id DESC LIMIT ?", (level, n)
+        ).fetchall()
+    return [r[0] for r in rows]
 
 
 def recent_topics(n: int = 30) -> list[str]:

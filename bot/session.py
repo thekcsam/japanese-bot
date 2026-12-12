@@ -155,13 +155,18 @@ async def skip(bot: Bot, chat_id: int) -> None:
     await send_current(bot, chat_id, s["id"])
 
 
-def adjust_level(level: str, avg: float | None) -> str:
-    if avg is None:
+# Aim for lessons you mostly get right (~85%): move only after 2 lessons in a row outside this band.
+LEVEL_UP_AT, LEVEL_DOWN_BELOW = 90, 75
+
+
+def adjust_level(level: str, averages: list[float]) -> str:
+    """`averages`: the last lessons at `level`, newest first."""
+    if len(averages) < 2:
         return level
     i = db.LEVELS.index(level)
-    if avg >= 85:
+    if all(a >= LEVEL_UP_AT for a in averages[:2]):
         i = min(i + 1, len(db.LEVELS) - 1)
-    elif avg < 60:
+    elif all(a < LEVEL_DOWN_BELOW for a in averages[:2]):
         i = max(i - 1, 0)
     return db.LEVELS[i]
 
@@ -169,9 +174,12 @@ def adjust_level(level: str, avg: float | None) -> str:
 async def finish(bot: Bot, chat_id: int, sid: int) -> None:
     avg = db.close_session(sid, "completed")
     s = db.get_session(sid)
-    old_level = db.learner()["level"]
-    new_level = adjust_level(old_level, avg)
-    db.update_learner(level=new_level)
+    learner = db.learner()
+    old_level = new_level = learner["level"]
+    if learner["level_changed_on"] != today() and s["level"] == old_level:
+        new_level = adjust_level(old_level, db.recent_averages(old_level))
+    if new_level != old_level:
+        db.update_learner(level=new_level, level_changed_on=today())
 
     lines = [
         f"🎉 <b>完成！</b>今日主题：{escape(s['topic_ja'])}",
