@@ -20,6 +20,7 @@ async def _run(*cmd: str) -> None:
         _, err = await asyncio.wait_for(proc.communicate(), TIMEOUT_S)
     except asyncio.TimeoutError:
         proc.kill()
+        await proc.wait()
         raise TTSError(f"{cmd[0]} timed out")
     if proc.returncode != 0:
         raise TTSError(f"{cmd[0]} exited {proc.returncode}: {err.decode()[-300:]}")
