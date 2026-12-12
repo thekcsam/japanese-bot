@@ -32,3 +32,21 @@ def test_falls_back_to_text_when_tts_fails(bot, monkeypatch):
 def test_real_speech_is_ogg():
     audio = asyncio.run(real_speak("予約してもいいですか"))
     assert audio[:4] == b"OggS" and len(audio) > 1000
+
+
+def test_falls_back_to_text_when_telegram_refuses_voice(bot, monkeypatch):
+    from telegram.error import BadRequest
+
+    async def refuse(*args, **kwargs):
+        raise BadRequest("Voice_messages_forbidden")
+
+    monkeypatch.setattr(bot, "send_voice", refuse)
+    sid = db.create_session(session.today(), LESSON, "N3")
+    asyncio.run(session.send_current(bot, 1, sid))
+    assert bot.sent[-1] == "<b>1/10</b>\n\n文0"
+
+
+def test_hung_speech_times_out(monkeypatch):
+    monkeypatch.setattr(tts, "TIMEOUT_S", 0.2)
+    with pytest.raises(tts.TTSError, match="timed out"):
+        asyncio.run(tts._run("sleep", "5"))

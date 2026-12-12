@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 from telegram import Bot
 from telegram.constants import ChatAction, ParseMode
+from telegram.error import BadRequest
 
 from . import chat, db, llm, tts
 
@@ -102,15 +103,15 @@ async def send_current(bot: Bot, chat_id: int, sid: int) -> None:
     total = db.item_count(sid)
     review = " · 🔁 复习" if item["review_item"] else ""
     head = f"<b>{item['idx'] + 1}/{total}</b>{review}"
+    # Listen first: kanji lets a Chinese speaker guess meaning without processing the Japanese.
     try:
         audio = await tts.speak(item["ja"])
-    except tts.TTSError:
-        log.exception("tts failed, sending the sentence as text")
+        await bot.send_voice(chat_id, audio, caption=f"{head} · 🎧 先听再翻译\n<tg-spoiler>{escape(item['ja'])}</tg-spoiler>",
+                             parse_mode=ParseMode.HTML)
+    except (tts.TTSError, BadRequest):  # BadRequest: e.g. voice messages turned off in Telegram privacy
+        log.exception("voice sentence failed, sending it as text")
         await send(bot, chat_id, f"{head}\n\n{escape(item['ja'])}", waiting=True)
         return
-    # Listen first: kanji lets a Chinese speaker guess meaning without processing the Japanese.
-    await bot.send_voice(chat_id, audio, caption=f"{head} · 🎧 先听再翻译\n<tg-spoiler>{escape(item['ja'])}</tg-spoiler>",
-                         parse_mode=ParseMode.HTML)
     db.mark_bot_message(waiting=True)
 
 
