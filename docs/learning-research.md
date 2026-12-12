@@ -178,6 +178,20 @@ These are teacher judgment, informed by the findings above.
 6. Restart point: reset your level to N3- or N3, the level of the lesson you scored best
    on (67), when you come back?
 
+## What was built (2026-12-12)
+
+| Recommendation | Status |
+|---|---|
+| Review queue: 3 of 10 sentences, gaps 1, 3, 7, 21 days | Built (#12) |
+| Listening first: sentences as audio, text behind a spoiler | Built (#13), macOS `say` voice Kyoko |
+| One retry with a hint before the answer; 💡 hint behind a spoiler | Built (#11, #10) |
+| Conversation ends after 6 replies or all items used | Built (#10) |
+| Level band 75–90, two lessons in a row, once a day | Built (#9) |
+| One-point explanations against Chinese, error in 【】, questions that need the target | Built (#14) |
+| Reset level on return | Not done: the current N4+ is consistent with the new band (your N3- lessons scored 67 and 58, both below 75), so the band decides from here |
+| Optional evening review | Deferred: the in-lesson review covers spacing; add it if mornings alone don't stick |
+| Shadowing | Deferred until there is a reason to practise prosody |
+
 ## Sources
 
 - Cepeda, Vul, Rohrer, Wixted & Pashler (2008). Spacing effects in learning: a temporal ridgeline of optimal retention. *Psychological Science* 19(11). [PubMed](https://pubmed.ncbi.nlm.nih.gov/19076480/) · [PDF](https://escholarship.org/content/qt0kp5q19x/qt0kp5q19x.pdf?t=lnry4n)
