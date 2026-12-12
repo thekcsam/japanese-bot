@@ -204,7 +204,7 @@ async def finish(bot: Bot, chat_id: int, sid: int) -> None:
         f"平均分：<b>{avg:.0f}</b>" if avg is not None else "平均分：—",
     ]
     if new_level != old_level:
-        lines.append(f"等级调整：{old_level} → <b>{new_level}</b>（明天生效）")
+        lines.append(f"等级调整：{old_level} → <b>{new_level}</b>（下一课生效）")
     weak = db.weak_points()
     if weak:
         lines.append("\n📌 最近的弱点：")
