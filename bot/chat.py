@@ -19,6 +19,8 @@ log = logging.getLogger(__name__)
 # A day's chat ends by itself after this many replies, or once every focus item is used.
 # `/chat` afterwards is open-ended extra practice.
 MAX_REPLIES = 6
+# A reply with mistakes scoring below this gets one retry with a hint before the answer is shown.
+RETRY_BELOW = 90
 
 CHAT_ERROR_LABELS = {
     "particle": "助词",
@@ -123,6 +125,29 @@ async def handle_reply(bot: Bot, chat_id: int, text: str, voice: bool = False) -
         await session.send(bot, chat_id, "⚠️ 批改失败，请再发一次你的回答。")
         return
 
+    if fb["errors"] and fb["score"] < RETRY_BELOW and fb.get("retry_hint") and not turn["retry_json"]:
+        db.save_chat_retry(turn["id"], text, fb)
+        await session.send(bot, chat_id, f"🔁 {escape(fb['retry_hint'])}\n再试一次，或发 /skip 看答案。")
+        return
+    await _finish_turn(bot, chat_id, s, turns, unused, text, fb)
+
+
+async def reveal(bot: Bot, chat_id: int) -> None:
+    """/skip during a retry: show the first try's feedback and move on."""
+    s = db.active_chat()
+    turn = db.current_chat_turn(s["id"])
+    if not turn["retry_json"]:
+        await session.send(bot, chat_id, "先用日语回答一下吧。答错时可以发 /skip 看答案。")
+        return
+    first = json.loads(turn["retry_json"])
+    turns = db.chat_turns(s["id"])
+    unused = [i for i in llm.focus_items(_focus(s)) if i not in _used(turns)]
+    await _finish_turn(bot, chat_id, s, turns, unused, first["answer"], first["feedback"])
+
+
+async def _finish_turn(bot: Bot, chat_id: int, s, turns, unused: list[str], text: str, fb: dict) -> None:
+    """Save the graded answer, then send feedback and the next question (or the day's recap)."""
+    turn = db.current_chat_turn(s["id"])
     nxt = fb.pop("next")
     db.save_chat_answer(turn["id"], text, fb["score"], fb)
     answered = len(_history(turns)) + 1

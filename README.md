@@ -30,8 +30,9 @@ This README has three parts, one for each job:
    3 patterns with examples.
 4. **Conversation:** it starts right away. Each question is in Japanese. The 💡 hint (the
    word or pattern to use) and the Chinese translation are behind spoilers, so try to
-   recall the word first. Answer by
-   text or Telegram voice message. Every reply gets a score, a more natural version and
+   recall the word first. Answer by text or Telegram voice message. If a reply has
+   mistakes, you first get a hint (🔁: where to look, not the answer) and one more try;
+   `/skip` shows the answer instead. Then you get a score, a more natural version and
    typed mistakes.
 5. **Finish:** the conversation ends by itself after 6 replies, or as soon as you've used all
    6 focus items, with a recap (✅/⬜ for each item). `/stop` ends it earlier; walking away is
@@ -42,7 +43,7 @@ This README has three parts, one for each job:
 | Send | What happens |
 |---|---|
 | `/today` | Resume today's lesson or conversation. If none is open, start a new lesson. |
-| `/skip` | Skip the current sentence (scores 0) and show the answer. |
+| `/skip` | Translation: skip the sentence (scores 0) and show the answer. Conversation, after a 🔁 hint: show the answer and move on. |
 | `/chat` | Resume today's conversation, or start a new one for today's finished lesson (e.g. after `/stop`). |
 | `/stop` (or `stop`, `停止`, `结束`) | End the conversation and show the recap. |
 | `/stats` | Level, streak, lessons done, 7-day averages (translation and conversation), weak points. |
@@ -237,6 +238,7 @@ Branch from `main`, run `uv run pytest`, open a PR, merge, then restart the bot.
 | 2026-12-11 | Offline pytest suite with a fake bot and fake Claude | The flow bugs fixed that day (stuck chat, stale question, daily-job race) had no test that could catch them. |
 | 2026-12-12 | Level band 75–90, two lessons in a row, at most one change a day | The old rule (≥85 up, <60 down, every lesson) dropped N2 → N4+ in four lessons on two days. Learning is fastest at ~85% success ([research](docs/learning-research.md)). |
 | 2026-12-12 | Conversation ends after 6 replies or once all focus items are used; hint behind a spoiler | Open-ended chats ran 9–13 replies with no finish line. A hidden hint makes you recall the word before seeing it. |
+| 2026-12-12 | A conversation reply with mistakes gets a hint and one retry before the answer | Classroom studies find prompting the learner to fix an error beats giving the correct form (Lyster & Saito 2010). The first grading is stored, so `/skip` shows it with no extra Claude call. |
 
 ## Roadmap
 
