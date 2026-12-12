@@ -66,7 +66,9 @@ This README has three parts, one for each job:
 
 Error types: translation `grammar_misread`, `vocab_misread`, `false_friend` (same kanji,
 different meaning), `nuance`, `omission`, `idiom`; conversation `particle`, `conjugation`,
-`grammar`, `word_choice`, `unnatural`. Feedback is in Simplified Chinese.
+`grammar`, `word_choice`, `unnatural`. Feedback is in Simplified Chinese: one main point per
+answer, the wrong part quoted in 【】, and the Chinese trap named when a kanji word misled you.
+The lesson summary lists your 3 most frequent mistake types, each with an example.
 
 ### When something looks wrong
 
@@ -249,6 +251,7 @@ Branch from `main`, run `uv run pytest`, open a PR, merge, then restart the bot.
 | 2026-12-12 | A conversation reply with mistakes gets a hint and one retry before the answer | Classroom studies find prompting the learner to fix an error beats giving the correct form (Lyster & Saito 2010). The first grading is stored, so `/skip` shows it with no extra Claude call. |
 | 2026-12-12 | Review queue: 3 of 10 sentences re-use past focus items after 1, 3, 7, 21 days | Items were taught once and then banned for 14 lessons. Spaced retrieval is the strongest finding in [the research](docs/learning-research.md); a fixed 3 per lesson means missed days never pile up. |
 | 2026-12-12 | Translation sentences arrive as audio first (macOS `say`, Kyoko), text behind a spoiler | Chinese speakers read Japanese kanji well but listen poorly; written sentences let kanji meaning stand in for Japanese. Local TTS is free and needs no account. Comes before pronunciation feedback (Phase 2b). |
+| 2026-12-12 | Feedback: one main point, error quoted in 【】, Chinese trap named; questions that need the target | Contrast with the first language beats abstract rules for a Chinese speaker; a long list of every issue buries the one that matters. |
 
 ## Roadmap
 

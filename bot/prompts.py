@@ -148,6 +148,10 @@ Learner's translation: {answer}
 Scoring: 90-100 meaning and nuance fully correct; 70-89 meaning correct, some nuance lost;
 40-69 partly misunderstood; 0-39 mostly wrong or empty.
 List each misunderstanding in `errors` with the most fitting type. Empty list if none.
+In each error note, quote the Japanese part involved in 【】.
+`explanation`: ONE main point only, the most important thing to learn from this answer.
+When the Chinese meaning of the kanji misled the learner, name the trap in the form
+"「勉強」在这里是"学习"，不是中文的"勉强"". Short; no list of everything.
 """
 
 
@@ -226,7 +230,9 @@ Learner's latest reply: {answer}
 
 Grading (the learner's Japanese, not the content): 90-100 correct and natural;
 70-89 understandable with small mistakes; 40-69 several mistakes; 0-39 hard to
-understand or not in Japanese.{VOICE_NOTE if voice else ""} List each mistake in `errors`. `natural_ja` keeps the
+understand or not in Japanese.{VOICE_NOTE if voice else ""} List each mistake in `errors`; in each
+note quote the learner's wrong part in 【】 and say briefly what is wrong. When the mistake
+comes from Chinese (a kanji word used with its Chinese meaning), say so explicitly. `natural_ja` keeps the
 learner's meaning. `used_focus` only lists items used correctly. `retry_hint` lets the
 learner fix the mistake themselves first, so never reveal the answer in it.
 """
@@ -246,7 +252,8 @@ Conversation so far:
 {task}
 Next question rules:
 - Short, casual-polite Japanese at level {level}, about the learner's own experience.
-- Naturally invites an answer using `target`. Pick `target` from the not-yet-used
+- Needs `target` to answer naturally: set up a situation where the learner must use it
+  (e.g. to ask permission for 〜てもいいですか), not one where it is merely possible. Pick `target` from the not-yet-used
   list while it isn't empty; after that, review the ones the learner found hardest.
 - Follow on from what the learner said when it fits; don't repeat earlier questions.
 """
