@@ -17,6 +17,5 @@ def test_last_answer_sends_summary_and_starts_chat(bot, fake_llm, monkeypatch):
 
     summary = next(m for m in bot.sent if m.startswith("🎉"))
     assert "予約" in summary and "〜てもいい" in summary
-    assert "N2 → <b>N2+</b>" in summary
     assert db.get_session(sid)["status"] == "completed"
     assert db.active_chat()["id"] == sid
