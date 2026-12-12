@@ -18,6 +18,9 @@ class FakeBot:
             raise ConnectionError("telegram unreachable")
         self.sent.append(text)
 
+    async def send_voice(self, chat_id, voice, caption=None, parse_mode=None):
+        await self.send_message(chat_id, f"[voice] {caption}")
+
     async def send_chat_action(self, chat_id, action):
         pass
 
@@ -28,6 +31,17 @@ def tmp_db(tmp_path, monkeypatch):
     monkeypatch.setattr(session, "lock", asyncio.Lock())  # each asyncio.run has its own loop
     monkeypatch.setenv("IDLE_TIMEOUT_MIN", "120")  # bot.main's load_dotenv may have loaded the real .env
     db.init()
+
+
+@pytest.fixture(autouse=True)
+def no_tts(monkeypatch):
+    """Tests don't run `say`; test_tts.py checks the real thing."""
+    from bot import tts
+
+    async def speak(text):
+        return b"OggS"
+
+    monkeypatch.setattr(tts, "speak", speak)
 
 
 @pytest.fixture
