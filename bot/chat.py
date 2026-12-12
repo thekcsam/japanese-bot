@@ -16,6 +16,10 @@ from . import db, llm, session
 
 log = logging.getLogger(__name__)
 
+# A day's chat ends by itself after this many replies, or once every focus item is used.
+# `/chat` afterwards is open-ended extra practice.
+MAX_REPLIES = 6
+
 CHAT_ERROR_LABELS = {
     "particle": "助词",
     "conjugation": "活用变形",
@@ -45,7 +49,7 @@ async def send_question(bot: Bot, chat_id: int, q) -> None:
     await session.send(
         bot, chat_id,
         f"💬 {escape(q['question_ja'])}\n"
-        f"💡 试着用：<b>{escape(q['target'])}</b>\n"
+        f"💡 试着用：<tg-spoiler>{escape(q['target'])}</tg-spoiler>\n"
         f"<tg-spoiler>{escape(q['question_zh'])}</tg-spoiler>",
     )  # not waiting: the chat is open-ended, walking away is how it usually ends, not "away"
 
@@ -121,7 +125,15 @@ async def handle_reply(bot: Bot, chat_id: int, text: str, voice: bool = False) -
 
     nxt = fb.pop("next")
     db.save_chat_answer(turn["id"], text, fb["score"], fb)
-    db.add_chat_turn(s["id"], nxt)  # before sending: a failed send must not leave the chat with no open turn
+    answered = len(_history(turns)) + 1
+    all_used_now = bool(unused) and not set(unused) - set(fb.get("used_focus", []))
+    # DB writes before sending: a failed send must not leave the chat with no open turn.
+    if answered == MAX_REPLIES or all_used_now:
+        db.set_chat_status(s["id"], "done")
+        await session.send(bot, chat_id, format_feedback(fb))
+        await session.send(bot, chat_id, _recap(s, finished=True))
+        return
+    db.add_chat_turn(s["id"], nxt)
     await session.send(bot, chat_id, format_feedback(fb))
     await send_question(bot, chat_id, nxt)
 
@@ -132,11 +144,15 @@ async def stop(bot: Bot, chat_id: int) -> None:
         await session.send(bot, chat_id, "现在没有进行中的会话练习。")
         return
     db.set_chat_status(s["id"], "done")
+    await session.send(bot, chat_id, _recap(s))
+
+
+def _recap(s, finished: bool = False) -> str:
     answered = [t for t in db.chat_turns(s["id"]) if t["score"] is not None]
     used = _used(answered)
     items = llm.focus_items(_focus(s))
 
-    lines = ["🏁 <b>会话练习结束</b>"]
+    lines = ["✅ <b>今天就到这里！</b>" if finished else "🏁 <b>会话练习结束</b>"]
     if answered:
         avg = sum(t["score"] for t in answered) / len(answered)
         lines.append(f"回答 {len(answered)} 次 · 平均分 <b>{avg:.0f}</b>")
@@ -147,5 +163,5 @@ async def stop(bot: Bot, chat_id: int) -> None:
         lines.append(f"\n还没用上：{escape('、'.join(missing))} — 明天可以试试！")
     else:
         lines.append("\n🎉 今天的单词和句型全部用上了！")
-    lines.append("明天见 👋")
-    await session.send(bot, chat_id, "\n".join(lines))
+    lines.append("想多练可以发 /chat。明天见 👋" if finished else "明天见 👋")
+    return "\n".join(lines)

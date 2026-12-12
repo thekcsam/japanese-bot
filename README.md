@@ -28,12 +28,14 @@ This README has three parts, one for each job:
    answer or send `/skip` (which scores 0).
 3. **Summary:** your average, any level change, recent weak points, and today's 3 words and
    3 patterns with examples.
-4. **Conversation:** it starts right away. Each question is in Japanese, with a 💡 hint
-   (the word or pattern to use) and the Chinese translation behind a spoiler. Answer by
+4. **Conversation:** it starts right away. Each question is in Japanese. The 💡 hint (the
+   word or pattern to use) and the Chinese translation are behind spoilers, so try to
+   recall the word first. Answer by
    text or Telegram voice message. Every reply gets a score, a more natural version and
    typed mistakes.
-5. **Finish:** send `/stop` for a recap (✅/⬜ for each focus item), or just walk away. Walking
-   away is fine; it doesn't pause the bot.
+5. **Finish:** the conversation ends by itself after 6 replies, or as soon as you've used all
+   6 focus items, with a recap (✅/⬜ for each item). `/stop` ends it earlier; walking away is
+   fine too and doesn't pause the bot. `/chat` afterwards keeps practising with no limit.
 
 ### Commands
 
@@ -234,6 +236,7 @@ Branch from `main`, run `uv run pytest`, open a PR, merge, then restart the bot.
 | 2026-12-11 | Unanswered conversation questions don't pause the bot | The chat is open-ended, so walking away is how it normally ends; pausing then skipped the next day's lesson. |
 | 2026-12-11 | Offline pytest suite with a fake bot and fake Claude | The flow bugs fixed that day (stuck chat, stale question, daily-job race) had no test that could catch them. |
 | 2026-12-12 | Level band 75–90, two lessons in a row, at most one change a day | The old rule (≥85 up, <60 down, every lesson) dropped N2 → N4+ in four lessons on two days. Learning is fastest at ~85% success ([research](docs/learning-research.md)). |
+| 2026-12-12 | Conversation ends after 6 replies or once all focus items are used; hint behind a spoiler | Open-ended chats ran 9–13 replies with no finish line. A hidden hint makes you recall the word before seeing it. |
 
 ## Roadmap
 
