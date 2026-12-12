@@ -206,11 +206,11 @@ async def finish(bot: Bot, chat_id: int, sid: int) -> None:
     ]
     if new_level != old_level:
         lines.append(f"等级调整：{old_level} → <b>{new_level}</b>（下一课生效）")
-    weak = db.weak_points()
+    weak = db.weak_points(top=3)
     if weak:
-        lines.append("\n📌 最近的弱点：")
+        lines.append("\n📌 最近最常错的：")
         labels = ERROR_LABELS | chat.CHAT_ERROR_LABELS
-        lines += [f"• {labels.get(w['type'], w['type'])} ×{w['count']}" for w in weak]
+        lines += [f"• {labels.get(w['type'], w['type'])} ×{w['count']} — 例：{escape(w['example'])}" for w in weak]
     focus = json.loads(s["focus_json"])
     lines.append("\n📝 今日单词：")
     lines += [f"• {escape(w['ja'])}（{escape(w['reading'])}）— {escape(w['zh'])}" for w in focus["words"]]
