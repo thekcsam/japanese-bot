@@ -73,3 +73,12 @@ def test_lesson_includes_due_reviews_and_grades_them(bot, monkeypatch):
     asyncio.run(session.handle_answer(bot, 1, "答"))
     assert reviewed not in due_on(db._date_plus(session.today(), 2))
     assert reviewed in due_on(db._date_plus(session.today(), 3))
+
+
+def test_review_item_tagged_twice_is_graded_once():
+    lesson = copy.deepcopy(LESSON)
+    lesson["items"][0]["review_item"] = lesson["items"][5]["review_item"] = "予約"
+    sid = db.create_session("2026-01-01", lesson, "N3")
+    with db.connect() as c:
+        tagged = [r[0] for r in c.execute("SELECT review_item FROM items WHERE session_id = ? ORDER BY idx", (sid,))]
+    assert tagged.count("予約") == 1 and tagged[0] == "予約"

@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 VOICE = "Kyoko"
+TIMEOUT_S = 30  # the caller holds session.lock; a hung say/ffmpeg must not freeze the bot
 
 
 class TTSError(RuntimeError):
@@ -15,7 +16,11 @@ class TTSError(RuntimeError):
 async def _run(*cmd: str) -> None:
     proc = await asyncio.create_subprocess_exec(
         *cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
-    _, err = await proc.communicate()
+    try:
+        _, err = await asyncio.wait_for(proc.communicate(), TIMEOUT_S)
+    except asyncio.TimeoutError:
+        proc.kill()
+        raise TTSError(f"{cmd[0]} timed out")
     if proc.returncode != 0:
         raise TTSError(f"{cmd[0]} exited {proc.returncode}: {err.decode()[-300:]}")
 

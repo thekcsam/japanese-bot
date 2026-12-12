@@ -150,12 +150,16 @@ def create_session(date: str, lesson: dict, level: str) -> int:
                         ensure_ascii=False)),
         )
         sid = cur.lastrowid
+        seen = set()  # grade each review item once even if the model tags two sentences with it
         for i, it in enumerate(lesson["items"]):
+            review = it.get("review_item") or None
+            if review in seen:
+                review = None
+            seen.add(review)
             c.execute(
                 "INSERT INTO items (session_id, idx, ja, reading, reference_zh, target_point, review_item)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (sid, i, it["ja"], it.get("reading"), it["reference_zh"], it.get("target_point"),
-                 it.get("review_item") or None),
+                (sid, i, it["ja"], it.get("reading"), it["reference_zh"], it.get("target_point"), review),
             )
         return sid
 
@@ -190,13 +194,13 @@ def close_session(sid: int, status: str) -> float | None:
 
 
 def recent_averages(level: str, n: int = 2) -> list[float]:
-    """Averages of the last `n` completed lessons at `level`, newest first."""
+    """Averages of the last `n` completed lessons, newest first, only if all of them were at `level`."""
     with connect() as c:
         rows = c.execute(
-            "SELECT avg_score FROM sessions WHERE status = 'completed' AND level = ? AND avg_score IS NOT NULL"
-            " ORDER BY id DESC LIMIT ?", (level, n)
+            "SELECT level, avg_score FROM sessions WHERE status = 'completed' AND avg_score IS NOT NULL"
+            " ORDER BY id DESC LIMIT ?", (n,)
         ).fetchall()
-    return [r[0] for r in rows]
+    return [r["avg_score"] for r in rows] if len(rows) == n and all(r["level"] == level for r in rows) else []
 
 
 def recent_topics(n: int = 30) -> list[str]:
