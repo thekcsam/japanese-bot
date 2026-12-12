@@ -1,69 +1,117 @@
 # Japanese practice bot (Telegram)
 
-A personal Telegram bot for daily Japanese practice. Every day it picks an everyday
-situation, 3 words and 3 sentence patterns to learn, and sends 10 spoken-style Japanese
-sentences that use them, all at the same level. You translate each one into
-Chinese (Mandarin); Claude grades your comprehension, explains what you missed, and adapts
-the next lesson to your weak points.
+A personal Telegram bot for daily Japanese practice. Each day it picks one everyday
+situation and 3 words and 3 sentence patterns to learn. It sends 10 spoken-style Japanese
+sentences that use them, and you translate each one into Chinese. Claude grades your
+understanding and explains what you missed. Then the bot chats with you in Japanese so you
+use the new words yourself. The next lesson adapts to your weak points.
 
-After the translation, the bot asks you questions about the situation so you use the 3
-words and 3 patterns in your own Japanese replies, until you send `/stop`.
+**Status:** Phase 1 (translation) and Phase 2a (conversation, text or voice replies) are built.
+Phase 2b (pronunciation feedback) is planned.
 
-**Status:** Phase 1 (translation) and Phase 2a (conversation, text or voice replies) built.
-Phase 2b (pronunciation feedback) planned.
+This README has three parts, one for each job:
 
-## Features (Phase 1)
+- [Using it](#using-it): a day with the bot, commands, what to do when something looks wrong.
+- [Running it](#running-it): start, stop, update, config, where the data lives.
+- [Changing it](#changing-it): which file does what, tests, how state moves.
 
-| Feature | How it works |
-|---|---|
-| Daily situation lesson | Sent at `DAILY_TIME`, or on demand with `/today`. One everyday situation (restaurant, doctor, chatting with a coworker…), common conversational Japanese. |
-| Focus: 3 words + 3 patterns | Each lesson picks 3 words and 3 sentence patterns; every sentence uses at least one, each appears at least twice. Words/patterns from the last 14 lessons aren't repeated. |
-| Same level all lesson | All 10 sentences are at the learner's current level; no easy → hard ramp. |
-| One sentence at a time | Next sentence is sent only after you answer or `/skip`. |
-| Grading | Score 0–100, verdict, missed nuances, typed errors, short explanation, reading and reference translation. Feedback is in Simplified Chinese. |
-| Error types | `grammar_misread`, `vocab_misread`, `false_friend` (same kanji, different meaning), `nuance`, `omission`, `idiom`. |
-| Adaptive level | Small steps: N4, N4+, N3-, N3, N3+, N2-, N2, N2+, N1-, N1. Lesson average ≥85 → one step up, <60 → one step down, otherwise unchanged. Takes effect from the next lesson. |
-| Weak-point targeting | Top 5 error types from the last 7 days are fed into the next lesson's prompt. |
-| No repeated topics | Last 30 topics are passed to the generator to avoid. |
-| Away → pause | If you don't answer a translation sentence within `IDLE_TIMEOUT_MIN`, the bot silently pauses: no messages, no daily lessons. |
-| `revive` | Send `revive` (or `/revive`) to unpause. Resumes today's unfinished lesson at the same sentence, otherwise starts today's lesson. While paused, other messages get one reminder only. |
-| Summary | At the end: average, level change, weak points, the 3 words and 3 patterns with examples. |
-| Conversation practice | Starts right after the translation summary. Each question is in Japanese, with a 💡 hint (the word/pattern to use) and the Chinese translation behind a spoiler. Questions target unused focus items first, then review the hardest ones. Open-ended until `/stop` (or `stop` / `停止` / `结束`). |
-| Conversation feedback | Per reply: score, natural version of what you meant, typed mistakes (`particle`, `conjugation`, `grammar`, `word_choice`, `unnatural`), focus items used. At `/stop`: replies, average, ✅/⬜ for each focus item. |
-| Voice replies | In conversation practice you can reply with a Telegram voice message. It's transcribed locally with Whisper (`mlx-whisper`, free, offline), echoed back as 🎤 so you can see what was heard, then graded like text (punctuation and recognition slips aren't counted). Questions stay text. |
-| `/chat` | Start conversation practice for today's finished lesson (e.g. one finished before this feature, or again after `/stop`), or resume it. |
-| Conversation vs level | Conversation scores don't change your level; its mistakes count toward weak points. `/stats` shows the 7-day conversation average. |
-| Private | Only `ALLOWED_USER_ID` can use it; everyone else is ignored. |
+---
+
+## Using it
+
+### A day with the bot
+
+1. **08:00:** the lesson arrives (or send `/today` any time). It shows the situation, then
+   sentence 1 of 10.
+2. **Translate** each sentence into Chinese. You get a score (0–100), the reading, a
+   reference translation and what you missed. The next sentence comes only after you
+   answer or send `/skip` (which scores 0).
+3. **Summary:** your average, any level change, recent weak points, and today's 3 words and
+   3 patterns with examples.
+4. **Conversation:** it starts right away. Each question is in Japanese, with a 💡 hint
+   (the word or pattern to use) and the Chinese translation behind a spoiler. Answer by
+   text or Telegram voice message. Every reply gets a score, a more natural version and
+   typed mistakes.
+5. **Finish:** send `/stop` for a recap (✅/⬜ for each focus item), or just walk away. Walking
+   away is fine; it doesn't pause the bot.
 
 ### Commands
 
-- `/today` — start or resume today's lesson
-- `/skip` — skip the current sentence (scores 0) and show the answer
-- `/chat` — start or resume today's conversation practice
-- `/stop` — end conversation practice
-- `/stats` — level, streak, 7-day average, weak points
-- `revive` / `/revive` — unpause after being away
-- `/start` — help (before setup: shows your Telegram user ID)
+| Send | What happens |
+|---|---|
+| `/today` | Resume today's lesson or conversation. If none is open, start a new lesson. |
+| `/skip` | Skip the current sentence (scores 0) and show the answer. |
+| `/chat` | Resume today's conversation, or start a new one for today's finished lesson (e.g. after `/stop`). |
+| `/stop` (or `stop`, `停止`, `结束`) | End the conversation and show the recap. |
+| `/stats` | Level, streak, lessons done, 7-day averages (translation and conversation), weak points. |
+| `revive` or `/revive` | Unpause, then do the same as `/today`. |
+| `/start` | Help. Before setup, it replies with your Telegram user ID. |
 
-## Setup
+### How it adapts
 
-1. **Create the bot:** in Telegram, message [@BotFather](https://t.me/BotFather) → `/newbot` → copy the token.
+| Rule | Detail |
+|---|---|
+| Level | 10 small steps: N4, N4+, N3-, N3, N3+, N2-, N2, N2+, N1-, N1. Starts at N2. Lesson average ≥85 → one step up, <60 → one step down. Applies from the next lesson. |
+| What counts | Only translation scores move your level. Skipped sentences count as 0. Conversation scores don't move it. |
+| Weak points | The top 5 error types from the last 7 days (translation and conversation) go into the next lesson's prompt. |
+| No repeats | The last 30 topics, and the words and patterns from the last 14 lessons, are not picked again. |
+| Same level all lesson | All 10 sentences are at your level; no easy → hard ramp. Every sentence uses a focus item, and each item appears at least twice. |
+| Conversation targets | Questions aim at focus items you haven't used correctly yet, then review the ones you found hardest. |
+| Voice | Transcribed on the Mac with Whisper, echoed back as 🎤 so you see what was heard, then graded like text. Punctuation and likely recognition slips aren't counted. Voice only works in the conversation. |
+
+Error types: translation `grammar_misread`, `vocab_misread`, `false_friend` (same kanji,
+different meaning), `nuance`, `omission`, `idiom`; conversation `particle`, `conjugation`,
+`grammar`, `word_choice`, `unnatural`. Feedback is in Simplified Chinese.
+
+### When something looks wrong
+
+| You see | Why | Do this |
+|---|---|---|
+| No lesson at 08:00 | The bot is paused, the Mac was asleep, or the bot isn't running. | Send `revive`. If nothing answers, see [Running it](#running-it). |
+| "⏸ 已暂停 — 发送 revive 继续" | You left a translation sentence unanswered for 2 h (`IDLE_TIMEOUT_MIN`). While paused it sends nothing, and daily lessons are skipped. | Send `revive`. You continue at the same sentence. |
+| No reply at all while paused | It reminds you only once. | Send `revive`. |
+| "⚠️ 生成课程失败" | Claude failed twice (each try waits up to 4 min). | Send `/today` again later. Check `claude` still works in a terminal. |
+| "⚠️ 批改失败" | Grading failed. | Send the same answer again. |
+| "语音只能用在会话练习里" | Voice outside the conversation. | Translate by text, or send `/chat`. |
+
+**Gotcha:** after today's lesson *and* conversation are finished, `/today` (and `revive`)
+start a **second** lesson for today, which can change your level again. Use `/chat` to keep
+practising today's lesson instead.
+
+---
+
+## Running it
+
+The bot runs on this Mac: it polls Telegram, calls the local `claude` CLI, and stores
+everything in `data/bot.db`. There is no server.
+
+### Start, stop, update
+
+```sh
+tmux new -s jpbot                          # first time; later: tmux attach -t jpbot
+caffeinate -is uv run python -m bot.main   # start (caffeinate keeps the Mac awake on power)
+```
+
+- **Stop:** `Ctrl-c` in the tmux window. **Leave it running:** detach with `Ctrl-b d`.
+- **After pulling or merging code:** stop and start again. The running bot keeps the old code.
+- **Is it running?** `pgrep -fl bot.main`
+- **Sleep:** with the lid closed the Mac sleeps anyway, unless it has power and an external
+  display (or `sudo pmset -a disablesleep 1`, undo with `0`). A sleeping Mac sends no
+  lessons; the 08:00 job doesn't catch up later, so send `/today`.
+
+### First-time setup
+
+1. **Create the bot:** in Telegram, message [@BotFather](https://t.me/BotFather) → `/newbot`
+   → copy the token.
 2. **Configure:** `cp .env.example .env` and set `TELEGRAM_BOT_TOKEN`.
 3. **Install:** `uv sync` (needs `uv`: `brew install uv`).
-4. **Find your user ID:** run the bot (step 6), send `/start` to it, it replies with your ID.
-   Put it in `.env` as `ALLOWED_USER_ID` and restart.
-5. **Voice replies:** needs `ffmpeg` (`brew install ffmpeg`) and an Apple Silicon Mac (mlx-whisper).
-6. **Claude CLI:** the `claude` command must be installed and logged in on this Mac
-   (it is used for lesson generation and grading).
-7. **Run** (inside `tmux` so it survives closing the terminal; `caffeinate -is` keeps the Mac
-   from sleeping while the bot runs, `-s` only works on power):
-   ```sh
-   tmux new -s jpbot
-   caffeinate -is uv run python -m bot.main
-   ```
-   With the lid closed the Mac sleeps anyway, unless it has power and an external display
-   (or `sudo pmset -a disablesleep 1`, undo with `0`).
-   Detach with `Ctrl-b d`; reattach with `tmux attach -t jpbot`.
+4. **Voice:** needs `ffmpeg` (`brew install ffmpeg`) and an Apple Silicon Mac. The Whisper
+   model (~1.6 GB) downloads on the first voice reply.
+5. **Claude CLI:** `claude` must be installed and logged in. It uses your Claude
+   subscription, not a paid API key.
+6. **Find your user ID:** start the bot, send `/start`, put the ID it replies with in `.env`
+   as `ALLOWED_USER_ID`, and restart. Until then only `/start` works. Everyone except
+   this ID is ignored.
 
 ### Configuration (`.env`)
 
@@ -71,37 +119,94 @@ Phase 2b (pronunciation feedback) planned.
 |---|---|---|
 | `TELEGRAM_BOT_TOKEN` | — | From @BotFather |
 | `ALLOWED_USER_ID` | — | Your numeric Telegram ID |
-| `DAILY_TIME` | `08:00` | Daily lesson time (24h) |
-| `TZ` | `Asia/Kuala_Lumpur` | Timezone for `DAILY_TIME` and "today" |
-| `IDLE_TIMEOUT_MIN` | `120` | Minutes without an answer before pausing |
-| `CLAUDE_MODEL_LESSON` | `sonnet` | Model for lesson generation |
-| `CLAUDE_MODEL_GRADE` | `sonnet` | Model for grading (`haiku` is faster) |
-| `WHISPER_MODEL` | `mlx-community/whisper-large-v3-turbo` | Speech-to-text model for voice replies (~1.6 GB, downloaded on first use) |
+| `DAILY_TIME` | `08:00` | Daily lesson time (24 h) |
+| `TZ` | `Asia/Kuala_Lumpur` | Time zone for `DAILY_TIME` and "today" |
+| `IDLE_TIMEOUT_MIN` | `120` | Minutes without a translation answer before pausing |
+| `CLAUDE_MODEL_LESSON` | `sonnet` | Model for lesson generation (~20–30 s) |
+| `CLAUDE_MODEL_GRADE` | `sonnet` | Model for grading and conversation (`haiku` is faster) |
+| `WHISPER_MODEL` | `mlx-community/whisper-large-v3-turbo` | Speech-to-text model for voice replies |
 
-### Testing
+Restart the bot after changing `.env`.
 
-- `uv run pytest` — offline tests of the lesson and conversation flow (temp DB, fake bot, no Claude).
-- `uv run python -m scripts.smoke_test` — calls Claude for real: generates a lesson
-  (checks 10 items, 3 words, 3 patterns) and grades a deliberate 手紙 false-friend mistake.
+### Your data
 
-## Architecture
+Everything is in one SQLite file, `data/bot.db` (not in git). **Back up** by copying it
+while the bot is stopped.
+
+```sh
+# Level and pause state
+sqlite3 -header -column data/bot.db "SELECT level, paused FROM learner"
+# Last 10 lessons
+sqlite3 -header -column data/bot.db \
+  "SELECT id, date, topic_zh, level, status, chat_status, round(avg_score) AS avg
+   FROM sessions ORDER BY id DESC LIMIT 10"
+# Set your level by hand (stop the bot first)
+sqlite3 data/bot.db "UPDATE learner SET level = 'N3'"
+```
+
+---
+
+## Changing it
+
+### Where things live
+
+| To change… | Edit |
+|---|---|
+| Lesson content, grading rules, conversation style, feedback language | `bot/prompts.py` (prompts and JSON schemas) |
+| Commands, which message goes where, daily and idle jobs | `bot/handlers.py`, `bot/main.py` (handler order matters) |
+| Lesson flow: sentences, feedback text, summary, level steps | `bot/session.py` |
+| Conversation flow: questions, feedback text, `/stop` recap | `bot/chat.py` |
+| Stored data, stats, weak points, the level list | `bot/db.py` |
+| How Claude is called (timeout, retries, models) | `bot/llm.py` |
+| Voice transcription | `bot/voice.py` |
 
 ```
 Telegram ⇄ python-telegram-bot (long polling, on this Mac)
               │
-              ├─ handlers.py   commands, text answers, jobs (daily lesson, idle check every 60s)
-              ├─ session.py    lesson flow: start → item → grade → next → summary
+              ├─ main.py       wires commands and messages to handlers, schedules jobs
+              ├─ handlers.py   commands, text and voice, jobs (daily lesson, idle check every 60 s)
+              ├─ session.py    lesson: start → sentence → grade → next → summary → chat.start
               ├─ chat.py       conversation: question → reply → feedback + next question … /stop
-              ├─ voice.py      voice reply → mlx-whisper (local) → text → chat.py
+              ├─ voice.py      voice reply → mlx-whisper (local) → text → chat.handle_reply
               ├─ llm.py ──────► `claude -p --json-schema …` (Claude Code CLI, subscription)
               ├─ prompts.py    learner profile, prompts, JSON schemas
               └─ db.py ───────► data/bot.db (SQLite: learner, sessions, items, chat_turns)
 ```
 
-- **Lesson generation:** ~20–30 s. **Grading:** a few seconds per answer.
-- Claude is called with `--tools ""` and a custom system prompt, from `data/`,
-  so it only does text generation and doesn't load any project context.
-- `--json-schema` gives validated structured output (`structured_output` field), so no JSON parsing hacks.
+### How state moves
+
+- **Message routing:** while a conversation is active, text and voice go to `chat.py`.
+  Otherwise text is a translation answer for `session.py`.
+- **Lesson** (`sessions.status`): `active` → `completed` after sentence 10, or `abandoned`
+  when a new lesson starts first.
+- **Conversation** (`sessions.chat_status`): empty → `active` once the first question is
+  saved → `done` on `/stop` or when the next lesson starts. The open question is the newest
+  `chat_turns` row with no answer.
+- **Pause** (`learner`): every message the bot sends records the time. Translation sentences
+  also set `waiting_for_answer`. The idle job pauses when that has been set for longer than
+  `IDLE_TIMEOUT_MIN`.
+- **One thing at a time:** `session.lock` lets one lesson or grading step run at once.
+  Database writes happen before Telegram sends, so a failed send never leaves a half-done
+  state.
+- **Claude calls** run from `data/` with `--tools ""` and a custom system prompt, so they
+  don't load project context. `--json-schema` returns validated JSON in `structured_output`.
+
+### Tests
+
+| Command | What it checks | Cost |
+|---|---|---|
+| `uv run pytest` | Lesson and conversation flow, routing, idle pause, daily job, level steps | Offline, ~1 s |
+| `uv run python -m scripts.smoke_test` | Real Claude: a lesson has 10 items and 3+3 focus items; conversation turns; a 手紙 false-friend mistake is caught | Uses Claude; 4 calls, a minute or two |
+
+The offline tests use a temp database and a fake bot (`tests/conftest.py`). `FakeBot` can
+make sends fail, and `fake_llm` replaces Claude. Add a test there for any change to the flow.
+Run the smoke test after changing `prompts.py`.
+
+### Workflow
+
+Branch from `main`, run `uv run pytest`, open a PR, merge, then restart the bot.
+
+---
 
 ## Decisions log
 
@@ -127,6 +232,7 @@ Telegram ⇄ python-telegram-bot (long polling, on this Mac)
 | 2026-11-19 | Voice transcription with local mlx-whisper (large-v3-turbo) | Free, offline, no account, ~1–2 s per reply on M4. Fine for words/grammar; it smooths over pronunciation, so pronunciation feedback still needs Azure (Phase 2b). |
 | 2026-11-19 | Python ≥3.12 via `uv` | System Python is 3.9; uv manages the interpreter and lockfile. |
 | 2026-12-11 | Unanswered conversation questions don't pause the bot | The chat is open-ended, so walking away is how it normally ends; pausing then skipped the next day's lesson. |
+| 2026-12-11 | Offline pytest suite with a fake bot and fake Claude | The flow bugs fixed that day (stuck chat, stale question, daily-job race) had no test that could catch them. |
 
 ## Roadmap
 
@@ -140,3 +246,4 @@ Telegram ⇄ python-telegram-bot (long polling, on this Mac)
 ### Ideas
 - launchd plist for auto-start on login.
 - Spaced review of past mistakes.
+- `/today` after a finished day: ask before starting a second lesson (see the gotcha above).
