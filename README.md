@@ -23,8 +23,9 @@ This README has three parts, one for each job:
 
 1. **08:00:** the lesson arrives (or send `/today` any time). It shows the situation, then
    sentence 1 of 10.
-2. **Translate** each sentence into Chinese. You get a score (0–100), the reading, a
-   reference translation and what you missed. The next sentence comes only after you
+2. **Listen and translate:** each sentence arrives as a voice message (🎧). Listen first,
+   then tap the spoiler if you need the text, and translate into Chinese. You get a score
+   (0–100), the sentence, its reading, a reference translation and what you missed. The next sentence comes only after you
    answer or send `/skip` (which scores 0).
 3. **Summary:** your average, any level change, recent weak points, and today's 3 words and
    3 patterns with examples.
@@ -110,7 +111,8 @@ caffeinate -is uv run python -m bot.main   # start (caffeinate keeps the Mac awa
 2. **Configure:** `cp .env.example .env` and set `TELEGRAM_BOT_TOKEN`.
 3. **Install:** `uv sync` (needs `uv`: `brew install uv`).
 4. **Voice:** needs `ffmpeg` (`brew install ffmpeg`) and an Apple Silicon Mac. The Whisper
-   model (~1.6 GB) downloads on the first voice reply.
+   model (~1.6 GB) downloads on the first voice reply. Sentence audio uses the built-in
+   Japanese voice Kyoko; without `say` or `ffmpeg` the bot sends sentences as text.
 5. **Claude CLI:** `claude` must be installed and logged in. It uses your Claude
    subscription, not a paid API key.
 6. **Find your user ID:** start the bot, send `/start`, put the ID it replies with in `.env`
@@ -163,6 +165,7 @@ sqlite3 data/bot.db "UPDATE learner SET level = 'N3'"
 | Stored data, stats, weak points, the level list, review gaps (`REVIEW_GAPS_DAYS`) | `bot/db.py` |
 | How Claude is called (timeout, retries, models) | `bot/llm.py` |
 | Voice transcription | `bot/voice.py` |
+| Sentence audio (macOS `say`, voice `Kyoko`) | `bot/tts.py` |
 
 ```
 Telegram ⇄ python-telegram-bot (long polling, on this Mac)
@@ -172,6 +175,7 @@ Telegram ⇄ python-telegram-bot (long polling, on this Mac)
               ├─ session.py    lesson: start → sentence → grade → next → summary → chat.start
               ├─ chat.py       conversation: question → reply → feedback + next question … /stop
               ├─ voice.py      voice reply → mlx-whisper (local) → text → chat.handle_reply
+              ├─ tts.py        sentence → macOS say (Kyoko) → ffmpeg → OGG voice message
               ├─ llm.py ──────► `claude -p --json-schema …` (Claude Code CLI, subscription)
               ├─ prompts.py    learner profile, prompts, JSON schemas
               └─ db.py ───────► data/bot.db (SQLite: learner, sessions, items, chat_turns)
@@ -244,6 +248,7 @@ Branch from `main`, run `uv run pytest`, open a PR, merge, then restart the bot.
 | 2026-12-12 | Conversation ends after 6 replies or once all focus items are used; hint behind a spoiler | Open-ended chats ran 9–13 replies with no finish line. A hidden hint makes you recall the word before seeing it. |
 | 2026-12-12 | A conversation reply with mistakes gets a hint and one retry before the answer | Classroom studies find prompting the learner to fix an error beats giving the correct form (Lyster & Saito 2010). The first grading is stored, so `/skip` shows it with no extra Claude call. |
 | 2026-12-12 | Review queue: 3 of 10 sentences re-use past focus items after 1, 3, 7, 21 days | Items were taught once and then banned for 14 lessons. Spaced retrieval is the strongest finding in [the research](docs/learning-research.md); a fixed 3 per lesson means missed days never pile up. |
+| 2026-12-12 | Translation sentences arrive as audio first (macOS `say`, Kyoko), text behind a spoiler | Chinese speakers read Japanese kanji well but listen poorly; written sentences let kanji meaning stand in for Japanese. Local TTS is free and needs no account. Comes before pronunciation feedback (Phase 2b). |
 
 ## Roadmap
 

@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from telegram import Bot
 from telegram.constants import ChatAction, ParseMode
 
-from . import chat, db, llm
+from . import chat, db, llm, tts
 
 log = logging.getLogger(__name__)
 
@@ -101,11 +101,17 @@ async def send_current(bot: Bot, chat_id: int, sid: int) -> None:
         return
     total = db.item_count(sid)
     review = " · 🔁 复习" if item["review_item"] else ""
-    await send(
-        bot, chat_id,
-        f"<b>{item['idx'] + 1}/{total}</b>{review}\n\n{escape(item['ja'])}",
-        waiting=True,
-    )
+    head = f"<b>{item['idx'] + 1}/{total}</b>{review}"
+    try:
+        audio = await tts.speak(item["ja"])
+    except tts.TTSError:
+        log.exception("tts failed, sending the sentence as text")
+        await send(bot, chat_id, f"{head}\n\n{escape(item['ja'])}", waiting=True)
+        return
+    # Listen first: kanji lets a Chinese speaker guess meaning without processing the Japanese.
+    await bot.send_voice(chat_id, audio, caption=f"{head} · 🎧 先听再翻译\n<tg-spoiler>{escape(item['ja'])}</tg-spoiler>",
+                         parse_mode=ParseMode.HTML)
+    db.mark_bot_message(waiting=True)
 
 
 def format_feedback(item, fb: dict) -> str:
@@ -113,6 +119,7 @@ def format_feedback(item, fb: dict) -> str:
     icon = "✅" if score >= 85 else "🟡" if score >= 60 else "❌"
     lines = [
         f"{icon} <b>{score}/100</b> — {escape(fb['verdict'])}",
+        f"🗣 原句：{escape(item['ja'])}",
         f"📖 读音：{escape(item['reading'] or '')}",
         f"🈯 参考：{escape(item['reference_zh'])}",
     ]
