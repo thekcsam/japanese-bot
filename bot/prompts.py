@@ -43,32 +43,35 @@ _PATTERN = {
     "required": ["pattern", "zh", "example"],
 }
 
-LESSON_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "topic_ja": {"type": "string"},
-        "topic_zh": {"type": "string"},
-        "intro_ja": {"type": "string", "description": "1-2 sentence intro to the situation, in Japanese"},
-        "focus_words": {"type": "array", "minItems": 3, "maxItems": 3, "items": _WORD},
-        "focus_patterns": {"type": "array", "minItems": 3, "maxItems": 3, "items": _PATTERN},
-        "items": {
-            "type": "array",
-            "minItems": 10,
-            "maxItems": 10,
+def lesson_schema(review_items: list[str]) -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "topic_ja": {"type": "string"},
+            "topic_zh": {"type": "string"},
+            "intro_ja": {"type": "string", "description": "1-2 sentence intro to the situation, in Japanese"},
+            "focus_words": {"type": "array", "minItems": 3, "maxItems": 3, "items": _WORD},
+            "focus_patterns": {"type": "array", "minItems": 3, "maxItems": 3, "items": _PATTERN},
             "items": {
-                "type": "object",
-                "properties": {
-                    "ja": {"type": "string"},
-                    "reading": {"type": "string", "description": "full hiragana reading"},
-                    "reference_zh": {"type": "string"},
-                    "target_point": {"type": "string", "description": "which focus word/pattern it uses, in Chinese"},
+                "type": "array",
+                "minItems": 10,
+                "maxItems": 10,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "ja": {"type": "string"},
+                        "reading": {"type": "string", "description": "full hiragana reading"},
+                        "reference_zh": {"type": "string"},
+                        "target_point": {"type": "string", "description": "which focus word/pattern it uses, in Chinese"},
+                        "review_item": {"type": "string", "enum": ["", *review_items],
+                                        "description": "the review item this sentence is built around; empty if none"},
+                    },
+                    "required": ["ja", "reading", "reference_zh", "target_point", "review_item"],
                 },
-                "required": ["ja", "reading", "reference_zh", "target_point"],
             },
         },
-    },
-    "required": ["topic_ja", "topic_zh", "intro_ja", "focus_words", "focus_patterns", "items"],
-}
+        "required": ["topic_ja", "topic_zh", "intro_ja", "focus_words", "focus_patterns", "items"],
+    }
 
 GRADE_SCHEMA = {
     "type": "object",
@@ -93,8 +96,19 @@ GRADE_SCHEMA = {
 }
 
 
+def _review_rules(reviews: list[dict]) -> str:
+    if not reviews:
+        return "   - Leave `review_item` empty in every sentence.\n"
+    return f"""   - REVIEW: exactly {len(reviews)} of the 10 sentences each re-use one of these words or
+     patterns taught in earlier lessons (one sentence per item, spread out, not grouped), fitted
+     to today's situation. Set that sentence's `review_item` to the item; leave it empty elsewhere.
+     These sentences may skip today's focus items.
+{json.dumps(reviews, ensure_ascii=False)}
+"""
+
+
 def lesson_prompt(level: str, weak_points: list[dict], recent_topics: list[str],
-                  recent_focus: list[str]) -> str:
+                  recent_focus: list[str], reviews: list[dict]) -> str:
     return f"""{LEARNER_PROFILE.format(level=level)}
 Create today's translation lesson.
 
@@ -113,9 +127,9 @@ Create today's translation lesson.
    - Natural spoken lines someone would actually say in this situation, together
      forming a short conversation or scene.
    - ALL 10 at the same difficulty ({level}); do not get harder towards the end.
-   - Every sentence uses at least one focus word or pattern, and each focus word and
-     pattern appears in at least 2 sentences, so the learner sees them repeatedly.
-   - Give some attention to these recent weak points (type, count, example):
+   - Every non-review sentence uses at least one focus word or pattern, and each focus word
+     and pattern appears in at least 2 sentences, so the learner sees them repeatedly.
+{_review_rules(reviews)}   - Give some attention to these recent weak points (type, count, example):
 {json.dumps(weak_points, ensure_ascii=False)}
 """
 

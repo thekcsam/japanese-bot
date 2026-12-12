@@ -57,7 +57,8 @@ This README has three parts, one for each job:
 | Level | 10 small steps: N4, N4+, N3-, N3, N3+, N2-, N2, N2+, N1-, N1. Starts at N2. Target: lesson averages of 75–90 (you get most of it right). Two lessons in a row at your level ≥90 → one step up; two in a row <75 → one step down. At most one change per day; applies from the next lesson. |
 | What counts | Only translation scores move your level. Skipped sentences count as 0. Conversation scores don't move it. |
 | Weak points | The top 5 error types from the last 7 days (translation and conversation) go into the next lesson's prompt. |
-| No repeats | The last 30 topics, and the words and patterns from the last 14 lessons, are not picked again. |
+| Review | Up to 3 of the 10 sentences (marked 🔁) bring back words and patterns from earlier lessons: first the day after, then 3, 7 and 21 days after each pass (score ≥75). A miss or `/skip` brings it back the next day. After 4 passes it graduates. |
+| No repeats | The last 30 topics, and the words and patterns from the last 14 lessons, are not picked as *new* focus items (they come back as 🔁 reviews instead). |
 | Same level all lesson | All 10 sentences are at your level; no easy → hard ramp. Every sentence uses a focus item, and each item appears at least twice. |
 | Conversation targets | Questions aim at focus items you haven't used correctly yet, then review the ones you found hardest. |
 | Voice | Transcribed on the Mac with Whisper, echoed back as 🎤 so you see what was heard, then graded like text. Punctuation and likely recognition slips aren't counted. Voice only works in the conversation. |
@@ -159,7 +160,7 @@ sqlite3 data/bot.db "UPDATE learner SET level = 'N3'"
 | Commands, which message goes where, daily and idle jobs | `bot/handlers.py`, `bot/main.py` (handler order matters) |
 | Lesson flow: sentences, feedback text, summary, level steps | `bot/session.py` |
 | Conversation flow: questions, feedback text, `/stop` recap | `bot/chat.py` |
-| Stored data, stats, weak points, the level list | `bot/db.py` |
+| Stored data, stats, weak points, the level list, review gaps (`REVIEW_GAPS_DAYS`) | `bot/db.py` |
 | How Claude is called (timeout, retries, models) | `bot/llm.py` |
 | Voice transcription | `bot/voice.py` |
 
@@ -185,6 +186,9 @@ Telegram ⇄ python-telegram-bot (long polling, on this Mac)
 - **Conversation** (`sessions.chat_status`): empty → `active` once the first question is
   saved → `done` on `/stop` or when the next lesson starts. The open question is the newest
   `chat_turns` row with no answer.
+- **Review** (`review_items`): one row per past focus item with its `stage` and `due` date.
+  A lesson's items are queued when it completes (older lessons once at startup); a graded 🔁
+  sentence moves its item on or back. Graduated rows keep `due` empty and stay in the table.
 - **Pause** (`learner`): every message the bot sends records the time. Translation sentences
   also set `waiting_for_answer`. The idle job pauses when that has been set for longer than
   `IDLE_TIMEOUT_MIN`.
@@ -239,6 +243,7 @@ Branch from `main`, run `uv run pytest`, open a PR, merge, then restart the bot.
 | 2026-12-12 | Level band 75–90, two lessons in a row, at most one change a day | The old rule (≥85 up, <60 down, every lesson) dropped N2 → N4+ in four lessons on two days. Learning is fastest at ~85% success ([research](docs/learning-research.md)). |
 | 2026-12-12 | Conversation ends after 6 replies or once all focus items are used; hint behind a spoiler | Open-ended chats ran 9–13 replies with no finish line. A hidden hint makes you recall the word before seeing it. |
 | 2026-12-12 | A conversation reply with mistakes gets a hint and one retry before the answer | Classroom studies find prompting the learner to fix an error beats giving the correct form (Lyster & Saito 2010). The first grading is stored, so `/skip` shows it with no extra Claude call. |
+| 2026-12-12 | Review queue: 3 of 10 sentences re-use past focus items after 1, 3, 7, 21 days | Items were taught once and then banned for 14 lessons. Spaced retrieval is the strongest finding in [the research](docs/learning-research.md); a fixed 3 per lesson means missed days never pile up. |
 
 ## Roadmap
 

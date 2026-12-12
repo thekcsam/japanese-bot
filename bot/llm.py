@@ -63,10 +63,11 @@ async def ask(prompt: str, schema: dict, model: str, retries: int = 1) -> dict:
 
 
 async def generate_lesson(level: str, weak_points: list[dict], recent_topics: list[str],
-                          recent_focus: list[str]) -> dict:
+                          recent_focus: list[str], reviews: list[dict]) -> dict:
+    """`reviews`: due review items ({"item", "data"}) to work into the sentences."""
     return await ask(
-        prompts.lesson_prompt(level, weak_points, recent_topics, recent_focus),
-        prompts.LESSON_SCHEMA,
+        prompts.lesson_prompt(level, weak_points, recent_topics, recent_focus, [r["data"] for r in reviews]),
+        prompts.lesson_schema([r["item"] for r in reviews]),
         os.getenv("CLAUDE_MODEL_LESSON", "sonnet"),
     )
 
