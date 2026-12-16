@@ -81,9 +81,9 @@ The lesson summary lists your 3 most frequent mistake types, each with an exampl
 | "⚠️ 批改失败" | Grading failed. | Send the same answer again. |
 | "语音只能用在会话练习里" | Voice outside the conversation. | Translate by text, or send `/chat`. |
 
-**Gotcha:** after today's lesson *and* conversation are finished, `/today` (and `revive`)
-start a **second** lesson for today, which can change your level again. Use `/chat` to keep
-practising today's lesson instead.
+**After a finished day:** once today's lesson *and* conversation are done, `/today` (and
+`revive`) ask first: **再来一课** starts a second lesson, which counts toward your level;
+**用 /chat 继续练** keeps practising today's words in a conversation.
 
 ---
 
@@ -265,4 +265,3 @@ Branch from `main`, run `uv run pytest`, open a PR, merge, then restart the bot.
 ### Ideas
 - launchd plist for auto-start on login.
 - Spaced review of past mistakes.
-- `/today` after a finished day: ask before starting a second lesson (see the gotcha above).
