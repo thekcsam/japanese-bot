@@ -49,7 +49,7 @@ async def _paused_gate(update: Update) -> bool:
     if not learner["paused"]:
         return False
     if not learner["paused_reminded"]:
-        await update.message.reply_text("⏸ 已暂停 — 发送 revive 继续。")
+        await update.effective_message.reply_text("⏸ 已暂停 — 发送 revive 继续。")
         db.update_learner(paused_reminded=1)
     return True
 
@@ -59,6 +59,27 @@ async def cmd_today(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
     async with session.lock:
         await session.resume_or_start(context.bot, update.effective_chat.id)
+
+
+async def on_today_choice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """A button under "今天的课和会话都完成了…": start a second lesson, or practise in /chat."""
+    query = update.callback_query
+    if update.effective_user.id != allowed_id():
+        return
+    await query.answer()
+    await query.edit_message_reply_markup(None)  # one press per question
+    if await _paused_gate(update):
+        return
+    chat_id = update.effective_chat.id
+    async with session.lock:
+        if query.data == session.CHOICE_CHAT:
+            await chat.start_or_resume(context.bot, chat_id)
+            return
+        s = db.active_session()
+        if s and s["date"] == session.today():  # already started, e.g. from an older button
+            await session.resume_or_start(context.bot, chat_id)
+        else:
+            await session.start_lesson(context.bot, chat_id)
 
 
 async def cmd_skip(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

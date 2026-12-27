@@ -37,3 +37,12 @@ def test_revive_text_unpauses(app, text):
 
 def test_other_text_is_an_answer(app):
     assert route(app, "revive me") is handlers.on_text
+
+
+def test_today_buttons_reach_the_choice_handler(app):
+    from telegram import CallbackQuery
+
+    for data in ("today:new", "today:chat"):
+        q = CallbackQuery("1", User(UID, "me", False), chat_instance="1", data=data)
+        upd = Update(2, callback_query=q)
+        assert [h.callback for h in app.handlers[0] if h.check_update(upd)] == [handlers.on_today_choice]

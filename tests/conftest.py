@@ -10,13 +10,15 @@ from bot import db, session
 class FakeBot:
     def __init__(self):
         self.sent: list[str] = []
+        self.markups: list = []  # reply_markup of each sent message (None if none)
         self.fail_sends = 0  # the next N send_message calls raise, like a network error
 
-    async def send_message(self, chat_id, text, parse_mode=None):
+    async def send_message(self, chat_id, text, parse_mode=None, reply_markup=None):
         if self.fail_sends:
             self.fail_sends -= 1
             raise ConnectionError("telegram unreachable")
         self.sent.append(text)
+        self.markups.append(reply_markup)
 
     async def send_voice(self, chat_id, voice, caption=None, parse_mode=None):
         await self.send_message(chat_id, f"[voice] {caption}")

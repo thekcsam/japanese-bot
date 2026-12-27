@@ -5,7 +5,7 @@ import os
 from datetime import time
 
 from dotenv import load_dotenv
-from telegram.ext import Application, CommandHandler, MessageHandler, filters
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, MessageHandler, filters
 
 load_dotenv()
 
@@ -32,6 +32,7 @@ def main() -> None:
         app.add_handler(CommandHandler("revive", handlers.cmd_revive, filters=me))
         app.add_handler(CommandHandler("chat", handlers.cmd_chat, filters=me))
         app.add_handler(CommandHandler("stop", handlers.cmd_stop, filters=me))
+        app.add_handler(CallbackQueryHandler(handlers.on_today_choice, pattern=r"^today:(new|chat)$"))
         app.add_handler(MessageHandler(me & filters.VOICE, handlers.on_voice))
         app.add_handler(MessageHandler(me & filters.Regex(r"(?i)^\s*revive\s*$"), handlers.cmd_revive))
         app.add_handler(MessageHandler(me & filters.Regex(r"(?i)^\s*(stop|停止|结束)\s*$"), handlers.cmd_stop))

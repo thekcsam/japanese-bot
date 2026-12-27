@@ -12,7 +12,7 @@ from datetime import datetime
 from html import escape
 from zoneinfo import ZoneInfo
 
-from telegram import Bot
+from telegram import Bot, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.constants import ChatAction, ParseMode
 from telegram.error import BadRequest
 
@@ -41,8 +41,8 @@ def today() -> str:
     return datetime.now(tz()).date().isoformat()
 
 
-async def send(bot: Bot, chat_id: int, text: str, waiting: bool = False) -> None:
-    await bot.send_message(chat_id, text, parse_mode=ParseMode.HTML)
+async def send(bot: Bot, chat_id: int, text: str, waiting: bool = False, reply_markup=None) -> None:
+    await bot.send_message(chat_id, text, parse_mode=ParseMode.HTML, reply_markup=reply_markup)
     db.mark_bot_message(waiting)
 
 
@@ -81,8 +81,16 @@ async def start_lesson(bot: Bot, chat_id: int) -> None:
     await send_current(bot, chat_id, sid)
 
 
+# Callback data for the two buttons under ASK_AGAIN.
+CHOICE_NEW, CHOICE_CHAT = "today:new", "today:chat"
+ASK_AGAIN = "今天的课和会话都完成了。再来一课（会算进等级）？还是用 /chat 继续练今天的词？"
+
+
 async def resume_or_start(bot: Bot, chat_id: int) -> None:
-    """Resume today's unfinished lesson or conversation, otherwise start a new lesson."""
+    """Resume today's unfinished lesson or conversation, otherwise start a new lesson.
+
+    When today's lesson is already completed, ask first: a second lesson counts toward the level.
+    """
     c = db.active_chat()
     if c and c["date"] == today():
         await chat.resume(bot, chat_id, c)
@@ -91,8 +99,20 @@ async def resume_or_start(bot: Bot, chat_id: int) -> None:
     if s and s["date"] == today():
         await send(bot, chat_id, f"▶️ 继续今天的主题：<b>{escape(s['topic_ja'])}</b>")
         await send_current(bot, chat_id, s["id"])
+        return
+    done = db.session_for_date(today())
+    if done and done["status"] == "completed":
+        await ask_again(bot, chat_id)
     else:
         await start_lesson(bot, chat_id)
+
+
+async def ask_again(bot: Bot, chat_id: int) -> None:
+    buttons = InlineKeyboardMarkup([[
+        InlineKeyboardButton("再来一课", callback_data=CHOICE_NEW),
+        InlineKeyboardButton("用 /chat 继续练", callback_data=CHOICE_CHAT),
+    ]])
+    await send(bot, chat_id, ASK_AGAIN, reply_markup=buttons)
 
 
 async def send_current(bot: Bot, chat_id: int, sid: int) -> None:

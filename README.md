@@ -41,8 +41,8 @@ It runs on your Mac and uses your Claude subscription, so there is no server and
 | "⚠️ 批改失败" | Grading failed. Send the same answer again. |
 | "语音只能用在会话练习里" | Voice only works in the conversation. Translate by text. |
 
-**Note:** after today's lesson *and* conversation are finished, `/today` starts a **second**
-lesson, which can change your level. Use `/chat` to keep practising instead.
+**After a finished day:** `/today` asks first. **再来一课** starts a second lesson, which counts
+toward your level. **用 /chat 继续练** keeps practising today's words instead.
 
 ## Start and stop
 

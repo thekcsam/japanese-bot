@@ -49,4 +49,3 @@ Phase 2b (pronunciation feedback) is planned.
 ### Ideas
 - launchd plist for auto-start on login.
 - Spaced review of past mistakes.
-- `/today` after a finished day: ask before starting a second lesson (see "If something looks wrong" in the README).
